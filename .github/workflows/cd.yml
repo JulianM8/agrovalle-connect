@@ -3,6 +3,14 @@ name: Continuous Deployment (CD) - Staging Pipeline
 on:
   push:
     branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: staging-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
 
 jobs:
   verify-and-test:
@@ -27,11 +35,38 @@ jobs:
         run: ./mvnw -B clean verify
 
   deploy-to-staging:
-    name: Deploy Application to Staging Cloud
+    name: Deploy Application to Staging (Render)
     needs: verify-and-test
     runs-on: ubuntu-latest
+    environment: staging
 
     steps:
-      - name: Trigger Staging Deployment Webhook
+      - name: Disparar Deploy Hook de Render
+        env:
+          DEPLOY_HOOK_URL: ${{ secrets.DEPLOY_HOOK_URL }}
         run: |
-          echo "Ejecutando despliegue automatico a ambiente Staging..."
+          if [ -z "$DEPLOY_HOOK_URL" ]; then
+            echo "::error::Falta el secreto DEPLOY_HOOK_URL en GitHub Secrets."
+            exit 1
+          fi
+          echo "Disparando despliegue en Render..."
+          curl --fail --silent --show-error --max-time 30 -X POST "$DEPLOY_HOOK_URL" > /dev/null
+          echo "Deploy Hook aceptado por Render."
+
+      - name: Verificar que staging responde (health check)
+        env:
+          STAGING_URL: ${{ secrets.STAGING_URL }}
+        run: |
+          if [ -z "$STAGING_URL" ]; then
+            echo "::warning::STAGING_URL no está definido; se omite la verificación de salud."
+            exit 0
+          fi
+          echo "Esperando a que Render reconstruya y arranque el servicio..."
+          sleep 60
+          # Reintenta hasta ~10 minutos: el plan gratuito tiene arranque en frío lento.
+          curl --fail --silent --show-error \
+               --retry 40 --retry-delay 15 --retry-all-errors \
+               --max-time 30 \
+               "${STAGING_URL%/}/actuator/health"
+          echo
+          echo "Staging respondió correctamente."

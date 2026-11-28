@@ -45,43 +45,52 @@ public class CompradorService {
    */
   @Transactional
   public CompradorRegistroResponse registrar(CompradorRegistroRequest request) {
-    Optional<Usuario> usuarioExistente =
-        usuarioRepository.findByIdentificacion(request.identificacion());
-
-    Usuario usuario;
-    if (usuarioExistente.isPresent()) {
-      usuario = usuarioExistente.get();
-      if (!passwordEncoder.matches(request.contrasena(), usuario.getContrasena())) {
-        throw new CredencialesInvalidasException();
-      }
-      if (usuario.tieneRol(Rol.COMPRADOR)) {
-        throw new IdentificacionDuplicadaException(request.identificacion());
-      }
-      usuario.agregarRol(Rol.COMPRADOR);
-      usuarioRepository.save(usuario);
-    } else {
-      if (usuarioRepository.existsByCorreo(request.correo())) {
-        throw new CorreoDuplicadoException(request.correo());
-      }
-      Usuario nuevoUsuario = new Usuario(
-          request.identificacion(),
-          request.nombre(),
-          request.apellido(),
-          request.telefono(),
-          request.correo(),
-          passwordEncoder.encode(request.contrasena()),
-          Rol.COMPRADOR);
-      usuario = usuarioRepository.save(nuevoUsuario);
-    }
-
+    Usuario usuario = obtenerOCrearUsuario(request);
     Comprador comprador = new Comprador(
         request.municipio(),
         request.direccionEntrega(),
         request.latitud(),
         request.longitud(),
         usuario);
-    Comprador guardado = compradorRepository.save(comprador);
+    return construirRespuesta(compradorRepository.save(comprador), usuario);
+  }
 
+  private Usuario obtenerOCrearUsuario(CompradorRegistroRequest request) {
+    Optional<Usuario> existente = usuarioRepository.findByIdentificacion(request.identificacion());
+    if (existente.isPresent()) {
+      return agregarRolComprador(existente.get(), request);
+    }
+    return crearUsuarioNuevo(request);
+  }
+
+  private Usuario agregarRolComprador(Usuario usuario, CompradorRegistroRequest request) {
+    if (!passwordEncoder.matches(request.contrasena(), usuario.getContrasena())) {
+      throw new CredencialesInvalidasException();
+    }
+    if (usuario.tieneRol(Rol.COMPRADOR)) {
+      throw new IdentificacionDuplicadaException(request.identificacion());
+    }
+    usuario.agregarRol(Rol.COMPRADOR);
+    usuarioRepository.save(usuario);
+    return usuario;
+  }
+
+  private Usuario crearUsuarioNuevo(CompradorRegistroRequest request) {
+    if (usuarioRepository.existsByCorreo(request.correo())) {
+      throw new CorreoDuplicadoException(request.correo());
+    }
+    Usuario nuevoUsuario = new Usuario(
+        request.identificacion(),
+        request.nombre(),
+        request.apellido(),
+        request.telefono(),
+        request.correo(),
+        passwordEncoder.encode(request.contrasena()),
+        Rol.COMPRADOR);
+    return usuarioRepository.save(nuevoUsuario);
+  }
+
+  private CompradorRegistroResponse construirRespuesta(Comprador guardado, Usuario usuario) {
     return new CompradorRegistroResponse(
         guardado.getId(),
         usuario.getNombre(),

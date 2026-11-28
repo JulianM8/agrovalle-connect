@@ -1,11 +1,12 @@
-
 name: Verification & Quality Gates (CI)
 
 on:
   push:
-    branches: [ main, develop ]
+    branches: [ develop ]
   pull_request:
     branches: [ main, develop ]
+
+  workflow_call:
 
 jobs:
   build:

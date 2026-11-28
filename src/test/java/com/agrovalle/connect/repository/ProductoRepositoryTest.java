@@ -18,7 +18,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest
-@ActiveProfiles ("test")
+@ActiveProfiles("test")
 @Transactional
 class ProductoRepositoryTest {
 
@@ -33,14 +33,14 @@ class ProductoRepositoryTest {
 
     @Test
     void debeFiltrarPorMunicipioDelAgricultorYCategoria() {
-        Agricultor agricultorPalmira = crearAgricultor("1112067800", "Palmira");
+        Agricultor agricultorPalmira = crearAgricultor("1112067800", "Palmira-Prueba");
         Agricultor agricultorCali = crearAgricultor("1114780500", "Cali");
         productoRepository.save(crearProducto("Aguacate", "Frutas", agricultorPalmira));
         productoRepository.save(crearProducto("Tomate", "Verduras", agricultorPalmira));
         productoRepository.save(crearProducto("Banano", "Frutas", agricultorCali));
 
         List<Producto> productos = productoRepository
-                .findByAgricultorMunicipioAndCategoria("Palmira", "Frutas");
+                .findByAgricultorMunicipioAndCategoria("Palmira-Prueba", "Frutas");
 
         assertEquals(List.of("Aguacate"), productos.stream().map(Producto::getNombre).toList());
     }

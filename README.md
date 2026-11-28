@@ -137,8 +137,9 @@ Comprueba el servicio en `http://localhost:8080/api/v1/estado`. En Linux/macOS u
 | Historias, prioridades y estimaciones | [Product backlog](docs/requirements/product-backlog-bdd.md) |
 | Contrato de calidad | [Definition of Done](docs/dod.md) |
 | Requerimientos formales | [Especificación IEEE 29148](docs/requirements/ieee29148-req01.md) |
-| Sprint de diseño, UML y modelos de datos | [Diseño](docs/diseno/architecture) |
-| Despliegue en staging | [ADR-001](docs/architecture-decisions/ADR-001-despliegue-staging-paas.md) |
+| Sprint de diseño, UML y modelos de datos | [Diseño](docs/diseno/architecture/) |
+| Despliegue en staging | [ADR-001](docs/diseno/architecture-decisions/ADR-001-despliegue-staging-paas.md) |
+| Estrategia de despliegue | [ADR-002](docs/diseno/architecture-decisions/ADR-002-estrategia-despliegue-produccion.md) |
 | Reviews | [Sprint 1](docs/sprints/sprint-1/review.md) · [Sprint 2](docs/sprints/sprint-2/review.md) · [Sprint 3](docs/sprints/sprint-3/review.md) · [Sprint 4](docs/sprints/sprint-4/review.md) |
 | Seguimiento diario | [Bitácora Scrum](docs/bitacora-daily-scrum.md) |
 | Métricas del tercer corte | [Métricas](docs/metrics/sprint-metrics-corte3.md) |
