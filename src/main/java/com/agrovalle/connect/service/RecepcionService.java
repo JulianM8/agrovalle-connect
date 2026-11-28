@@ -22,9 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class RecepcionService {
 
   private final PedidoRepository pedidoRepository;
-  
+
   private final InconformidadRepository inconformidadRepository;
-  
+
   private final ApplicationEventPublisher eventPublisher;
 
   /**
@@ -42,7 +42,7 @@ public class RecepcionService {
   /**
    * Marca el pedido como ENTREGADO y publica {@link RecepcionConfirmadaEvent}.
    *
-   * @param pedidoId pedido cuya recepción se confirma
+   * @param pedidoId  pedido cuya recepción se confirma
    * @param usuarioId comprador autenticado
    */
   @Transactional
@@ -51,18 +51,7 @@ public class RecepcionService {
     Pedido pedido = pedidoRepository.findByIdParaActualizar(pedidoId)
         .filter(p -> p.getComprador().getUsuario().getId().equals(usuarioId))
         .orElseThrow(() -> new RecursoNoEncontradoException("Pedido no encontrado."));
-
-    if (pedido.getEstado() == EstadoPedido.ENTREGADO) {
-      throw new ConflictoException("El pedido ya fue confirmado como entregado.");
-    }
-    if (pedido.getEstado() != EstadoPedido.EN_TRANSPORTE) {
-      throw new PedidoInvalidoException(
-          "Solo se puede confirmar la recepción de un pedido en transporte.");
-    }
-    if (inconformidadRepository.existsByPedidoIdAndEstado(
-        pedidoId, EstadoInconformidad.EN_REVISION)) {
-      throw new ConflictoException("El pedido tiene una inconformidad en revisión.");
-    }
+    validarElegibilidad(pedido, pedidoId);
 
     LocalDateTime ahora = LocalDateTime.now();
     pedido.setEstado(EstadoPedido.ENTREGADO);
@@ -76,5 +65,19 @@ public class RecepcionService {
         ahora));
 
     return new RecepcionResponse(pedido.getId(), pedido.getEstado(), ahora);
+  }
+
+  private void validarElegibilidad(Pedido pedido, Long pedidoId) {
+    if (pedido.getEstado() == EstadoPedido.ENTREGADO) {
+      throw new ConflictoException("El pedido ya fue confirmado como entregado.");
+    }
+    if (pedido.getEstado() != EstadoPedido.EN_TRANSPORTE) {
+      throw new PedidoInvalidoException(
+          "Solo se puede confirmar la recepción de un pedido en transporte.");
+    }
+    if (inconformidadRepository.existsByPedidoIdAndEstado(
+        pedidoId, EstadoInconformidad.EN_REVISION)) {
+      throw new ConflictoException("El pedido tiene una inconformidad en revisión.");
+    }
   }
 }

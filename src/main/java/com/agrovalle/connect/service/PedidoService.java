@@ -76,12 +76,28 @@ public class PedidoService {
         .orElseThrow(() -> new RecursoNoEncontradoException(
             "El usuario autenticado no tiene perfil de comprador"));
 
-    // Si un producto viene repetido en el carrito, se suman sus cantidades.
+    Map<Producto, Integer> lineas = validarProductos(consolidarCarrito(request));
+    Agricultor agricultor = obtenerAgricultorUnico(lineas);
+
+    Pedido pedido = pedidoRepository.save(
+        new Pedido(comprador, agricultor, request.direccionEntrega()));
+    List<DetallePedido> detalles = guardarDetalles(pedido, lineas);
+
+    return construirRespuesta(pedido, detalles);
+  }
+
+  /**
+   * Si un producto viene repetido en el carrito, se suman sus cantidades.
+   */
+  private Map<Long, Integer> consolidarCarrito(PedidoRequest request) {
     Map<Long, Integer> cantidades = new LinkedHashMap<>();
     for (DetallePedidoRequest item : request.items()) {
       cantidades.merge(item.productoId(), item.cantidad(), Integer::sum);
     }
+    return cantidades;
+  }
 
+  private Map<Producto, Integer> validarProductos(Map<Long, Integer> cantidades) {
     Map<Producto, Integer> lineas = new LinkedHashMap<>();
     for (Map.Entry<Long, Integer> entrada : cantidades.entrySet()) {
       Producto producto = productoRepository.findById(entrada.getKey())
@@ -93,7 +109,10 @@ public class PedidoService {
       }
       lineas.put(producto, entrada.getValue());
     }
+    return lineas;
+  }
 
+  private Agricultor obtenerAgricultorUnico(Map<Producto, Integer> lineas) {
     Set<Long> agricultores = lineas.keySet().stream()
         .map(producto -> producto.getAgricultor().getId())
         .collect(Collectors.toSet());
@@ -101,19 +120,17 @@ public class PedidoService {
       throw new PedidoInvalidoException(
           "Todos los productos del pedido deben ser del mismo agricultor");
     }
-    Agricultor agricultor = lineas.keySet().iterator().next().getAgricultor();
+    return lineas.keySet().iterator().next().getAgricultor();
+  }
 
-    Pedido pedido = pedidoRepository.save(
-        new Pedido(comprador, agricultor, request.direccionEntrega()));
-
+  private List<DetallePedido> guardarDetalles(Pedido pedido, Map<Producto, Integer> lineas) {
     List<DetallePedido> detalles = new ArrayList<>();
     for (Map.Entry<Producto, Integer> linea : lineas.entrySet()) {
       BigDecimal precio = linea.getKey().getPrecio().setScale(2, RoundingMode.HALF_UP);
       detalles.add(new DetallePedido(pedido, linea.getKey(), linea.getValue(), precio));
     }
     detallePedidoRepository.saveAll(detalles);
-
-    return construirRespuesta(pedido, detalles);
+    return detalles;
   }
 
   /**

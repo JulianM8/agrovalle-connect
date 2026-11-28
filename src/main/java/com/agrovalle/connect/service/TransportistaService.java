@@ -45,38 +45,48 @@ public class TransportistaService {
    */
   @Transactional
   public TransportistaRegistroResponse registrar(TransportistaRegistroRequest request) {
-    Optional<Usuario> usuarioExistente =
-        usuarioRepository.findByIdentificacion(request.identificacion());
+    Usuario usuario = obtenerOCrearUsuario(request);
+    Transportista guardado = transportistaRepository.save(
+        new Transportista(request.municipio(), usuario));
+    return construirRespuesta(guardado, usuario);
+  }
 
-    Usuario usuario;
-    if (usuarioExistente.isPresent()) {
-      usuario = usuarioExistente.get();
-      if (!passwordEncoder.matches(request.contrasena(), usuario.getContrasena())) {
-        throw new CredencialesInvalidasException();
-      }
-      if (usuario.tieneRol(Rol.TRANSPORTISTA)) {
-        throw new IdentificacionDuplicadaException(request.identificacion());
-      }
-      usuario.agregarRol(Rol.TRANSPORTISTA);
-      usuarioRepository.save(usuario);
-    } else {
-      if (usuarioRepository.existsByCorreo(request.correo())) {
-        throw new CorreoDuplicadoException(request.correo());
-      }
-      Usuario nuevoUsuario = new Usuario(
-          request.identificacion(),
-          request.nombre(),
-          request.apellido(),
-          request.telefono(),
-          request.correo(),
-          passwordEncoder.encode(request.contrasena()),
-          Rol.TRANSPORTISTA);
-      usuario = usuarioRepository.save(nuevoUsuario);
+  private Usuario obtenerOCrearUsuario(TransportistaRegistroRequest request) {
+    Optional<Usuario> existente = usuarioRepository.findByIdentificacion(request.identificacion());
+    if (existente.isPresent()) {
+      return agregarRolTransportista(existente.get(), request);
     }
+    return crearUsuarioNuevo(request);
+  }
 
-    Transportista transportista = new Transportista(request.municipio(), usuario);
-    Transportista guardado = transportistaRepository.save(transportista);
+  private Usuario agregarRolTransportista(Usuario usuario, TransportistaRegistroRequest request) {
+    if (!passwordEncoder.matches(request.contrasena(), usuario.getContrasena())) {
+      throw new CredencialesInvalidasException();
+    }
+    if (usuario.tieneRol(Rol.TRANSPORTISTA)) {
+      throw new IdentificacionDuplicadaException(request.identificacion());
+    }
+    usuario.agregarRol(Rol.TRANSPORTISTA);
+    usuarioRepository.save(usuario);
+    return usuario;
+  }
 
+  private Usuario crearUsuarioNuevo(TransportistaRegistroRequest request) {
+    if (usuarioRepository.existsByCorreo(request.correo())) {
+      throw new CorreoDuplicadoException(request.correo());
+    }
+    Usuario nuevoUsuario = new Usuario(
+        request.identificacion(),
+        request.nombre(),
+        request.apellido(),
+        request.telefono(),
+        request.correo(),
+        passwordEncoder.encode(request.contrasena()),
+        Rol.TRANSPORTISTA);
+    return usuarioRepository.save(nuevoUsuario);
+  }
+
+  private TransportistaRegistroResponse construirRespuesta(Transportista guardado, Usuario usuario) {
     return new TransportistaRegistroResponse(
         guardado.getId(),
         usuario.getNombre(),

@@ -47,40 +47,51 @@ public class AgricultorService {
    * rechaza el registro como duplicado. Crea el perfil en Agricultor
    * enlazado a la cuenta dentro de la misma transacción.
    */
-  @Transactional
+    @Transactional
   public AgricultorRegistroResponse registrar(AgricultorRegistroRequest request) {
-    Optional<Usuario> usuarioExistente = usuarioRepository.findByIdentificacion(request.identificacion());
+    Usuario usuario = obtenerOCrearUsuario(request);
+    Agricultor guardado = agricultorRepository.save(
+        new Agricultor(request.municipio(), usuario));
+    return construirRespuesta(guardado, usuario);
+  }
 
-    Usuario usuario;
-    if (usuarioExistente.isPresent()) {
-      usuario = usuarioExistente.get();
-      if (!passwordEncoder.matches(request.contrasena(), usuario.getContrasena())) {
-        throw new CredencialesInvalidasException();
-      }
-      if (usuario.tieneRol(Rol.AGRICULTOR)) {
-        throw new IdentificacionDuplicadaException(request.identificacion());
-      }
-      usuario.agregarRol(Rol.AGRICULTOR);
-      usuarioRepository.save(usuario);
-    } else {
-      if (usuarioRepository.existsByCorreo(request.correo())) {
-        throw new CorreoDuplicadoException(request.correo());
-      }
-      Usuario nuevoUsuario = new Usuario(
-          request.identificacion(),
-          request.nombre(),
-          request.apellido(),
-          request.telefono(),
-          request.correo(),
-          passwordEncoder.encode(request.contrasena()),
-          Rol.AGRICULTOR);
-      usuario = usuarioRepository.save(nuevoUsuario);
+  private Usuario obtenerOCrearUsuario(AgricultorRegistroRequest request) {
+    Optional<Usuario> existente =
+        usuarioRepository.findByIdentificacion(request.identificacion());
+    if (existente.isPresent()) {
+      return agregarRolAgricultor(existente.get(), request);
     }
+    return crearUsuarioNuevo(request);
+  }
 
-    Agricultor agricultor = new Agricultor(request.municipio(), usuario);
+  private Usuario agregarRolAgricultor(Usuario usuario, AgricultorRegistroRequest request) {
+    if (!passwordEncoder.matches(request.contrasena(), usuario.getContrasena())) {
+      throw new CredencialesInvalidasException();
+    }
+    if (usuario.tieneRol(Rol.AGRICULTOR)) {
+      throw new IdentificacionDuplicadaException(request.identificacion());
+    }
+    usuario.agregarRol(Rol.AGRICULTOR);
+    usuarioRepository.save(usuario);
+    return usuario;
+  }
 
-    Agricultor guardado = agricultorRepository.save(agricultor);
+  private Usuario crearUsuarioNuevo(AgricultorRegistroRequest request) {
+    if (usuarioRepository.existsByCorreo(request.correo())) {
+      throw new CorreoDuplicadoException(request.correo());
+    }
+    Usuario nuevoUsuario = new Usuario(
+        request.identificacion(),
+        request.nombre(),
+        request.apellido(),
+        request.telefono(),
+        request.correo(),
+        passwordEncoder.encode(request.contrasena()),
+        Rol.AGRICULTOR);
+    return usuarioRepository.save(nuevoUsuario);
+  }
 
+  private AgricultorRegistroResponse construirRespuesta(Agricultor guardado, Usuario usuario) {
     return new AgricultorRegistroResponse(
         guardado.getId(),
         usuario.getNombre(),
