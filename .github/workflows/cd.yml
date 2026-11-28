@@ -39,7 +39,6 @@ jobs:
     needs: verify-and-test
     runs-on: ubuntu-latest
     environment: staging
-
     steps:
       - name: Disparar Deploy Hook de Render
         env:
@@ -67,6 +66,6 @@ jobs:
           curl --fail --silent --show-error \
                --retry 40 --retry-delay 15 --retry-all-errors \
                --max-time 30 \
-               "${STAGING_URL%/}/actuator/health"
+               "${STAGING_URL%/}/api/v1/estado"
           echo
           echo "Staging respondió correctamente."
