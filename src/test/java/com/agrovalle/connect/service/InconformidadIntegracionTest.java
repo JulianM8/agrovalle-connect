@@ -18,20 +18,13 @@ import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.annotation.Transactional;
 
-@SpringBootTest(properties = {
-    "spring.jpa.hibernate.ddl-auto=none",
-    "spring.sql.init.mode=never"
-})
+@SpringBootTest
 @ActiveProfiles("test")
-@EnabledIfEnvironmentVariable(named = "HU15_TEST_JDBC_URL", matches = "jdbc:postgresql://.+")
 @Transactional
 class InconformidadIntegracionTest {
 
@@ -40,14 +33,6 @@ class InconformidadIntegracionTest {
 
   @Autowired
   private InconformidadService inconformidadService;
-
-  @DynamicPropertySource
-  static void configurarPostgres(DynamicPropertyRegistry registry) {
-    registry.add("spring.datasource.url", () -> System.getenv("HU15_TEST_JDBC_URL"));
-    registry.add("spring.datasource.username", () -> System.getenv("HU15_TEST_DB_USER"));
-    registry.add("spring.datasource.password", () -> System.getenv("HU15_TEST_DB_PASSWORD"));
-    registry.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
-  }
 
   @Test
   void debePersistirYConsultarElReporteSinModificarElPago() {

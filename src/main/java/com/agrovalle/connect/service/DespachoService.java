@@ -57,8 +57,30 @@ public class DespachoService {
      * existe o es de otro agricultor responde 404; si ya tiene asignación, 409;
      * si no está CONFIRMADO, 400.
      */
-    @Transactional
+
+        @Transactional
     public AsignacionResponse asignarVehiculo(Long pedidoId, Long vehiculoId, Long usuarioId) {
+        Pedido pedido = obtenerPedidoAsignable(pedidoId, usuarioId);
+        Vehiculo vehiculo = vehiculoRepository.findById(vehiculoId)
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "No existe el vehículo con id " + vehiculoId));
+
+        LocalDate fecha = fijarFechaEstimada(pedido);
+        Ruta ruta = rutaRepository.findByVehiculoIdAndFecha(vehiculoId, fecha)
+                .orElseGet(() -> rutaRepository.save(new Ruta(fecha, vehiculo)));
+        int orden = asignacionRepository.findByRutaIdOrderByOrdenEntrega(ruta.getId()).size() + 1;
+
+        AsignacionTransporte asignacion = asignacionRepository.save(
+                new AsignacionTransporte(pedido, ruta, orden));
+        pedido.setEstado(EstadoPedido.EN_TRANSPORTE);
+        pedidoRepository.save(pedido);
+
+        eventPublisher.publishEvent(new AsignacionRegistradaEvent(
+                asignacion.getId(), pedidoId, pedido.getComprador().getId()));
+        return aRespuesta(asignacion);
+    }
+
+    private Pedido obtenerPedidoAsignable(Long pedidoId, Long usuarioId) {
         Pedido pedido = pedidoRepository.findById(pedidoId)
                 .filter(p -> p.getAgricultor().getUsuario().getId().equals(usuarioId))
                 .orElseThrow(() -> new RecursoNoEncontradoException(
@@ -72,29 +94,16 @@ public class DespachoService {
                     "Solo se puede asignar transporte a pedidos CONFIRMADO, estado actual: "
                             + pedido.getEstado());
         }
-        Vehiculo vehiculo = vehiculoRepository.findById(vehiculoId)
-                .orElseThrow(() -> new RecursoNoEncontradoException(
-                        "No existe el vehículo con id " + vehiculoId));
+        return pedido;
+    }
 
-        LocalDate fecha = pedido.getFechaEstimadaLlegada() != null
-                ? pedido.getFechaEstimadaLlegada()
-                : LocalDate.now();
-
-        if (pedido.getFechaEstimadaLlegada() == null) {
+    private LocalDate fijarFechaEstimada(Pedido pedido) {
+        LocalDate fecha = pedido.getFechaEstimadaLlegada();
+        if (fecha == null) {
+            fecha = LocalDate.now();
             pedido.setFechaEstimadaLlegada(fecha);
         }
-        Ruta ruta = rutaRepository.findByVehiculoIdAndFecha(vehiculoId, fecha)
-                .orElseGet(() -> rutaRepository.save(new Ruta(fecha, vehiculo)));
-        int orden = asignacionRepository.findByRutaIdOrderByOrdenEntrega(ruta.getId()).size() + 1;
-
-        AsignacionTransporte asignacion = asignacionRepository.save(
-                new AsignacionTransporte(pedido, ruta, orden));
-        pedido.setEstado(EstadoPedido.EN_TRANSPORTE);
-        pedidoRepository.save(pedido);
-
-        eventPublisher.publishEvent(new AsignacionRegistradaEvent(
-                asignacion.getId(), pedidoId, pedido.getComprador().getId()));
-        return aRespuesta(asignacion);
+        return fecha;
     }
 
     /**
