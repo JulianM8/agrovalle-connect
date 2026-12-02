@@ -35,7 +35,6 @@ function aviso(t, tipo = 'ok') {
 }
 const ok = (p) => p.catch((e) => aviso(e.message, 'err'));
 
-/* ---------- barra de sesión ---------- */
 function pintarSesion() {
   $('#sesion').innerHTML = store.token
     ? `<button class="btn" onclick="mostrar('panel')">${(PERFIL[roles()[0]] || PERFIL.DEFECTO).boton}</button><button class="btn pri" onclick="salir()">Salir</button>`
@@ -52,7 +51,6 @@ function mostrar(v) {
   if (v === 'panel') { pintarPanel(); scrollTo({ top: 0 }); }
 }
 
-/* ---------- modales ---------- */
 function abrir(html) { $('#modal-box').innerHTML = html; $('#modal').classList.add('on'); }
 function cerrar() { $('#modal').classList.remove('on'); }
 $('#modal').addEventListener('click', (e) => { if (e.target.id === 'modal') cerrar(); });
@@ -95,7 +93,6 @@ async function registrar(e) {
   } catch (x) { errModal(x); }
 }
 
-/* ---------- imágenes de producto ---------- */
 const sinTildes = (t) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const ICONOS = {
   aguacate: '🥑', banano: '🍌', platano: '🍌', tomate: '🍅', papa: '🥔', yuca: '🥔', zanahoria: '🥕',
@@ -116,7 +113,6 @@ function foto(p) {
     <img src="img/productos/${slug}.jpg" alt="${esc(p.nombre)}" onload="this.classList.add('ok')" onerror="this.remove()"></div>`;
 }
 
-/* ---------- catálogo ---------- */
 async function cargarCatalogo() {
   const {categoria, municipio} = datos($('#f-filtro'));
   const q = new URLSearchParams();
@@ -159,7 +155,6 @@ function agregar(id, nombre, precio) {
   aviso(`${nombre} agregado al pedido (${carrito.length} producto/s). Ve a "Mi panel" para confirmarlo.`);
 }
 
-/* ---------- panel por rol ---------- */
 function pintarPanel() {
   const p = $('#panel');
   if (!store.token) { p.innerHTML = '<p class="vacio">Inicia sesión para ver tu panel.</p>'; return; }
