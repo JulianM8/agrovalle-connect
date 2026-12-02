@@ -46,12 +46,12 @@ public class ProductoController {
   }
 
   /**
-   * Consulta productos disponibles por categoría y municipio.
+   * Consulta productos disponibles; la categoría y el municipio son filtros opcionales.
    */
   @GetMapping
   public ResponseEntity<ProductoFiltroResponse> filtrar(
-      @RequestParam("categoria") String categoria,
-      @RequestParam("municipio") String municipio) {
+      @RequestParam(value = "categoria", required = false) String categoria,
+      @RequestParam(value = "municipio", required = false) String municipio) {
     List<ProductoConsultaResponse> productos = productoService
         .buscarDisponiblesPorMunicipioYCategoria(municipio, categoria)
         .stream()
