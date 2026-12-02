@@ -29,13 +29,26 @@ public class ProductoService {
   }
 
   /**
-   * Busca productos disponibles por el municipio del agricultor y su categoría.
+   * Busca productos disponibles. Si se envían municipio y categoría usa la consulta
+   * exacta; si falta alguno, filtra solo por el que llegue (o devuelve todos).
    */
   public List<Producto> buscarDisponiblesPorMunicipioYCategoria(
       String municipio, String categoria) {
-    return productoRepository.findByAgricultorMunicipioAndCategoria(municipio, categoria)
+    boolean sinMunicipio = municipio == null || municipio.isBlank();
+    boolean sinCategoria = categoria == null || categoria.isBlank();
+    if (!sinMunicipio && !sinCategoria) {
+      return productoRepository.findByAgricultorMunicipioAndCategoria(municipio.trim(), categoria.trim())
+          .stream()
+          .filter(producto -> producto.getCantidad() > 0)
+          .toList();
+    }
+    return productoRepository.findAll()
         .stream()
         .filter(producto -> producto.getCantidad() > 0)
+        .filter(producto -> sinMunicipio
+            || producto.getAgricultor().getMunicipio().equalsIgnoreCase(municipio.trim()))
+        .filter(producto -> sinCategoria
+            || producto.getCategoria().equalsIgnoreCase(categoria.trim()))
         .toList();
   }
 

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agrovalle · Cultivamos un mejor mañana</title>
+  <link rel="icon" href="img/isotipo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body>
+  <header>
+    <div class="wrap">
+      <a class="brand" href="#" onclick="mostrar('home');return false"><img src="img/isotipo.png" alt="">Agrovalle</a>
+      <nav>
+        <a href="#catalogo" onclick="ir('catalogo');return false">Catálogo</a>
+        <a href="#como" onclick="ir('como');return false">Cómo funciona</a>
+      </nav>
+      <div id="sesion" class="row" style="flex:none"></div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="aviso"></div>
+
+    <section id="home">
+      <div class="hero">
+        <div>
+          <h1>Compra directo a los agricultores del Valle del Cauca</h1>
+          <p>Productos frescos, precios claros y pago seguro.</p>
+        </div>
+        <div class="filtro">
+          <h3>¿Qué estás buscando?</h3>
+          <form id="f-filtro" class="row">
+            <input name="categoria" list="cats" placeholder="Categoría">
+            <input name="municipio" list="muns" placeholder="Municipio">
+            <button class="btn pri">Filtrar</button>
+            <button type="button" class="btn" onclick="limpiarFiltro()">Ver todo</button>
+          </form>
+          <datalist id="cats">
+            <option>Frutas
+            <option>Verduras
+            <option>Tubérculos
+            <option>Granos
+          </datalist>
+          <datalist id="muns">
+            <option>Tuluá
+            <option>Palmira
+            <option>Cali
+            <option>Buga
+            <option>Cartago
+          </datalist>
+        </div>
+      </div>
+      <h2 id="catalogo">Productos disponibles ahora</h2>
+      <div id="productos" class="grid"></div>
+      <p id="msg-prod" class="vacio">Cargando productos…</p>
+
+      <h2 id="como">¿Cómo funciona?</h2>
+      <div class="grid pasos">
+        <div class="card">
+          <div class="n">1</div><b>Explora y filtra</b>
+          <p>Busca por categoría y municipio.</p>
+        </div>
+        <div class="card">
+          <div class="n">2</div><b>Contacta al agricultor</b>
+          <p>Negocia antes de comprar.</p>
+        </div>
+        <div class="card">
+          <div class="n">3</div><b>Paga en línea</b>
+          <p>PSE, tarjeta o contraentrega.</p>
+        </div>
+        <div class="card">
+          <div class="n">4</div><b>Recibe y confirma</b>
+          <p>Sigue tu pedido hasta la entrega.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="panel" class="hidden"></section>
+  </main>
+
+  <footer id="contacto">
+    <div class="wrap"><span>Agrovalle · Cultivamos un mejor mañana</span><span>© 2026 AgroValle Connect · Valle del
+        Cauca</span></div>
+  </footer>
+
+  <div id="modal" class="modal">
+    <div class="box" id="modal-box"></div>
+  </div>
+  <script src="js/app.js"></script>
+</body>
+
+</html>
+
